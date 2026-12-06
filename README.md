@@ -5,6 +5,7 @@
 - **Aplikacija:** [buildmanager-rirs.netlify.app](https://buildmanager-rirs.netlify.app)
 - **Backend API:** [buildmanager-backend.onrender.com/api/health](https://buildmanager-backend.onrender.com/api/health)
 - Opis pipelina: [CI/CD](#cicd)
+- Delo s kodirnim agentom: [Agentno programiranje](#agentno-programiranje)
 
 BuildManager je interna spletna aplikacija za načrtovanje in spremljanje gradbenih projektov. Omogočala bo upravljanje projektov, zaposlenih in strank, dodeljevanje zaposlenih na projekte ter beleženje delovnih ur in porabljenega materiala.
 
@@ -184,3 +185,46 @@ Nastavitve na GitHubu:
 
 - Ključi za Supabase in bazo so nastavljeni samo v Render storitvi, ne v GitHubu
 - Veja `main` je zaščitena z rulesetom: spremembe so mogoče samo prek pull requesta, ki ga je mogoče združiti šele, ko so checki `lint`, `build` in `test` uspešni
+
+## Agentno programiranje
+
+Projekt je pripravljen za delo s kodirnim agentom **[Claude Code](https://code.claude.com/docs)** (Anthropic). Agent v repozitoriju najde navodila, kontekst projekta, ponovljive postopke (skille), povratne informacije (lint, testi, hooki) in dostop do zunanjih orodij (MCP).
+
+### Zagon
+
+1. Namesti Claude Code (CLI, namizna aplikacija ali razširitev za VS Code), npr. `npm install -g @anthropic-ai/claude-code`, in se prijavi.
+2. Pripravi projekt po navodilih iz [Lokalni razvoj](#lokalni-razvoj) (`npm ci` v obeh mapah, okoljski datoteki).
+3. Sejo začni v **korenski mapi repozitorija**, sicer se `CLAUDE.md`, nastavitve, skilli in `.mcp.json` ne naložijo:
+
+```bash
+cd RIRS-project
+claude
+```
+
+4. Ob prvem zagonu Claude Code vpraša, ali zaupaš mapi in projektnemu MCP strežniku `playwright`. Potrdi oboje. Stanje MCP preveriš z ukazom `/mcp`.
+
+Za novo funkcionalnost agentu povej, katero uporabniško zgodbo razvijata (npr. »Začniva US-14«). Agent sledi skillu `specifikacija-funkcionalnosti`: `spec.md` → `plan.md` (pregledaš ga ti) → `tasks.md` → implementacija s testi → PR.
+
+### Datoteke za agenta
+
+| Datoteka ali mapa | Namen |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | glavna navodila: ukazi, struktura, kdaj brati dokumentacijo, konvencije, obvezen lint in testi, prepovedane spremembe, varnostne omejitve; naloži se v vsaki seji |
+| [`CLAUDE.md`](CLAUDE.md) | samo `@AGENTS.md`, da Claude Code naloži skupna navodila |
+| [`.claude/settings.json`](.claude/settings.json) | dovoljenja (`allow`, `ask`, `deny`) in hooki |
+| [`.claude/hooks/guard-bash.mjs`](.claude/hooks/guard-bash.mjs) | pred vsakim ukazom v terminalu blokira nevarne ukaze (`rm -rf`, `git push --force`, `git reset --hard` …) in dostop do okoljskih datotek s skrivnostmi |
+| [`.claude/hooks/lint-changed-file.mjs`](.claude/hooks/lint-changed-file.mjs) | po vsakem urejanju `.ts`/`.tsx` datoteke zažene `eslint --fix` in agentu vrne preostale napake |
+| [`.claude/skills/specifikacija-funkcionalnosti/`](.claude/skills/specifikacija-funkcionalnosti/SKILL.md) | specifikacijski tok za novo zgodbo, s predlogami za `spec.md`, `plan.md`, `tasks.md`, beleženje posegov in opis PR |
+| [`.claude/skills/nova-api-koncna-tocka/`](.claude/skills/nova-api-koncna-tocka/SKILL.md) | nova končna točka backenda (route → controller → model, validacija, vloge, testi) |
+| [`.claude/skills/pisanje-testov/`](.claude/skills/pisanje-testov/SKILL.md) | konvencije testov za backend (lažna baza, `callHandler`) in frontend (jsdom, lažen `fetch`) |
+| [`.claude/skills/nova-stran/`](.claude/skills/nova-stran/SKILL.md) | nova stran v frontendu (pot, meni po vlogah, klic backenda, stanja, test) |
+| [`.mcp.json`](.mcp.json) | MCP strežnik `playwright` (brskalnik, s katerim agent preveri delovanje strani; brez žetonov) |
+| [`docs/`](docs/) | uporabniške zgodbe, podatkovni model, ADR-ji in wireframi, ki jih agent bere po navodilih iz `AGENTS.md` |
+| `docs/specs/NNN-ime/` | specifikacija, načrt, naloge in zapiski posegov za vsako funkcionalnost, razvito z agentom |
+
+### Varnost
+
+- Agent ne sme brati ali urejati okoljskih datotek s skrivnostmi in zasebnih ključev, ne sme izvajati `rm -rf`, `git push --force`, `git reset --hard`, `git clean -f` in ukazov Prisme, ki brišejo podatke. Omejitve so podvojene v `settings.json` in v hooku `guard-bash.mjs`.
+- Za spremembe CI/CD, sheme baze, okoljskih datotek, odvisnosti in nastavitev agenta mora agent vprašati (`ask`).
+- Gesla in žetoni niso v repozitoriju. MCP strežniki, ki potrebujejo poverilnice, jih berejo iz okoljskih spremenljivk.
+- Osebne nastavitve (`.claude/settings.local.json`) in izhodi Playwright MCP (`.playwright-mcp/`) so v `.gitignore`.
