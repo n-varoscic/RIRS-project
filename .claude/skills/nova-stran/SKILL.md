@@ -13,6 +13,7 @@ Vzorec za obstoječe strani: `src/pages/Hours.tsx` (nalaganje, obrazec, tabela) 
 - Vsa besedila (naslovi, gumbi, sporočila, prazna stanja) so slovenska. Datume in števila prikaži s `sl-SI`:
   `new Intl.DateTimeFormat("sl-SI").format(new Date(\`${datum}T00:00:00\`))`, `stevilo.toLocaleString("sl-SI")`,
   zneske z `toLocaleString("sl-SI", { style: "currency", currency: "EUR" })`.
+- Samostalnik ob številu uporabi v pravilni slovenski obliki: 1 ura, 2 uri, 3 in 4 ure, 5 ur, pri decimalnem številu 6,5 ure (enako 101, 102 … po zadnjih dveh števkah). Vzorec je `formatHoursLabel` v `Hours.tsx`. Ne piši »1 ur«.
 - Stran ne računa poslovnih podatkov (vsote stroškov, pravice). Te vrne backend (ADR-0002). Na frontendu je dovoljeno samo oblikovanje za prikaz.
 
 ### Klic backenda

@@ -146,7 +146,7 @@ Predlogi ne izhajajo neposredno iz sprejemnih kriterijev, opaženi pa so bili pr
 | Omejitev vnosa ur na pretekle dni in današnji dan | zdaj je mogoče vnesti ure za prihodnost |
 | Urejanje in brisanje vnosov ur | napačnega vnosa ni mogoče popraviti; US-08 predvideva ponoven izračun po spremembi vnosa |
 | Projektni vodja lahko vnaša ure na projekte, ki jih vodi | usklajenost z opisom vlog v `docs/02` |
-| Administrator brez zavihka za vnos lastnih ur | po `docs/02` administrator ure pregleduje, ne vnaša; zdaj vidi obvestilo, da ni dodeljen nobenemu projektu |
+| Administrator brez zavihka za vnos lastnih ur | po `docs/02` administrator ure pregleduje, ne vnaša; zdaj vidi obvestilo, da ni dodeljen nobenemu projektu (urejeno z US-14, glej spodaj) |
 | Popravek dogovorjene cene (administrator) | cene po ustvarjanju projekta ni mogoče spremeniti, tudi če pride do novega dogovora |
 | Brisanje oziroma arhiviranje projekta | napačno ustvarjenega projekta ni mogoče odstraniti |
 | Zaščita strani po vlogah tudi v frontendu | delavec lahko z vpisom naslova (npr. `/racuni`) odpre stran za administratorja; podatki so zaščiteni na backendu, stran pa prikaže le napako |
@@ -158,3 +158,9 @@ Predlogi ne izhajajo neposredno iz sprejemnih kriterijev, opaženi pa so bili pr
 - Registracija (`/register`) vrne »Registracija še ni implementirana.«; ker račune po zasnovi ustvarja administrator, to ni napaka MVP
 - [04 – Arhitektura in tehnološki sklad](04-arhitektura-in-tehnoloski-sklad.md) za prijavo še navaja Firebase Authentication, koda in [ADR-0001](adr/0001-supabase-avtentikacija.md) pa uporabljata Supabase Auth
 - Projekt ob prevzemu ni imel avtomatskih testov; dodani so bili ob vzpostavitvi CI/CD (glej [README](../README.md#testi))
+
+## Dopolnitve po pregledu
+
+| Zgodba | Kaj je dodano | Specifikacija |
+|---|---|---|
+| US-14 Pregled mesečnih ur zaposlenih | na strani `/ure` izbira meseca in leta ter seštevek ur po projektih in skupno (izračun na backendu); administrator pregleda ure vseh zaposlenih ali izbranega zaposlenega in nima več obrazca za vnos | [001-mesecne-ure](specs/001-mesecne-ure/) |
