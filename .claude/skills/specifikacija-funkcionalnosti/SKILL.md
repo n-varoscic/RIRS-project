@@ -56,4 +56,4 @@ Vsakič, ko te uporabnik popravi ali mora poseči ročno, dodaj vrstico v tabelo
 
 ## 6. Opis PR
 
-Ko so naloge opravljene, lint, testi in build pa zeleni, pripravi opis PR po `predloge/opis-pr.md`. PR odpre uporabnik, ali agent, kadar mu uporabnik to izrecno naroči.
+Ko so naloge opravljene, lint, testi in build pa zeleni, pripravi opis PR po `predloge/opis-pr.md` in ga shrani v `docs/specs/NNN-ime/opis-pr.md`. Opis naj bo kratek: vsaka točka predloge je ena vrstica, podrobnosti (potek, razlaga skillov, posegi) ostanejo v `opombe.md` in `plan.md`. Obvezni so orodje in model, število popravkov agenta in dopolnitve v AGENTS.md ali skillih. PR odpre uporabnik, ali agent, kadar mu uporabnik to izrecno naroči.

@@ -29,6 +29,13 @@ function parseMonth(value: unknown) {
   return { year, month };
 }
 
+function parsePositiveInteger(value: unknown) {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) return null;
+
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
+
 export async function addHour(req: Request, res: Response): Promise<void> {
   const { idProjekt, datum, steviloUr } = req.body as Record<string, unknown>;
   const parsedDate = parseDate(datum);
@@ -98,11 +105,45 @@ export async function listMonthlyHours(
     return;
   }
 
+  const selectedEmployeeId =
+    req.query.employeeId === undefined
+      ? undefined
+      : parsePositiveInteger(req.query.employeeId);
+  if (selectedEmployeeId === null) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: "Izbrani zaposleni ni veljaven.",
+    });
+    return;
+  }
+
+  const employee = res.locals.employee as AuthenticatedEmployee;
+  const isAdmin = employee.role === "ADMIN";
+  if (!isAdmin && selectedEmployeeId !== undefined) {
+    res.status(403).json({
+      code: "FORBIDDEN",
+      message: "Pregledate lahko samo svojo evidenco ur.",
+    });
+    return;
+  }
+
   try {
-    const employee = res.locals.employee as AuthenticatedEmployee;
-    const hours = await getMonthlyHours(employee.id, month.year, month.month);
-    res.json({ hours });
+    // Administrator vidi vse ali izbranega zaposlenega, ostali samo sebe
+    const { hours, summary } = await getMonthlyHours(
+      month.year,
+      month.month,
+      isAdmin ? selectedEmployeeId : employee.id,
+    );
+    res.json({ hours, summary });
   } catch (error) {
+    if (error instanceof HourError && error.code === "EMPLOYEE_NOT_FOUND") {
+      res.status(404).json({
+        code: error.code,
+        message: "Izbrani zaposleni ne obstaja.",
+      });
+      return;
+    }
+
     console.error("Napaka pri pridobivanju delovnih ur:", error);
     res.status(500).json({
       code: "SERVICE_ERROR",
