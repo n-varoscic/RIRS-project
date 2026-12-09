@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { addProject, editProject } from "../src/controllers/projectController";
+import {
+  addProject,
+  editProject,
+  showProjectCosts,
+} from "../src/controllers/projectController";
 import { fakePrisma } from "./fakes";
-import { callHandler, manager, worker } from "./helpers";
+import { admin, callHandler, manager, worker } from "./helpers";
 
 const newProject = {
   naziv: "Hiša Novak",
@@ -141,5 +145,184 @@ describe("US-04 Posodabljanje načrta in statusa projekta", () => {
     });
 
     expect(status).toBe(403);
+  });
+});
+
+// Vnos ur, kot ga za izračun stroškov vrne baza (Decimal ima metodo toNumber)
+function costRow(hours: number, rate: number) {
+  return {
+    steviloUr: { toNumber: () => hours },
+    urnaPostavka: { toNumber: () => rate },
+  };
+}
+
+describe("US-08 Samodejni izračun stroškov projekta", () => {
+  it("strošek dela je vsota ur × urna postavka, shranjena pri vnosu (SK-1)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: manager.id });
+    fakePrisma.ure.findMany.mockResolvedValue([costRow(8, 15), costRow(6.5, 18.4)]);
+
+    const { status, body } = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "10" },
+    });
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ costs: { stroskiDela: 239.6 } });
+    expect(fakePrisma.ure.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { idProjekt: 10 },
+        select: { steviloUr: true, urnaPostavka: true },
+      }),
+    );
+  });
+
+  it("na cente zaokroži samo končni seštevek, ne vsakega vnosa (SK-1)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: manager.id });
+    // 3 × 0,33 × 10,01 = 9,9099 → 9,91 (pri vsakem vnosu posebej bi bilo 9,90)
+    fakePrisma.ure.findMany.mockResolvedValue([
+      costRow(0.33, 10.01),
+      costRow(0.33, 10.01),
+      costRow(0.33, 10.01),
+    ]);
+
+    const { body } = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "10" },
+    });
+
+    expect(body).toMatchObject({ costs: { stroskiDela: 9.91 } });
+  });
+
+  it("strošek materiala je 0, ker evidence materiala še ni (SK-2)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: manager.id });
+    fakePrisma.ure.findMany.mockResolvedValue([costRow(8, 15)]);
+
+    const { body } = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "10" },
+    });
+
+    expect(body).toMatchObject({ costs: { stroskiMateriala: 0 } });
+  });
+
+  it("skupni strošek je vsota stroška dela in materiala (SK-3)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: manager.id });
+    fakePrisma.ure.findMany.mockResolvedValue([costRow(8, 15), costRow(6.5, 18.4)]);
+
+    const { body } = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "10" },
+    });
+
+    expect(body).toEqual({
+      costs: { stroskiDela: 239.6, stroskiMateriala: 0, skupniStroski: 239.6 },
+    });
+  });
+
+  it("stroške vsakič izračuna iz trenutnih vnosov in jih ne shrani (SK-4)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: manager.id });
+    fakePrisma.ure.findMany
+      .mockResolvedValueOnce([costRow(8, 15)])
+      // Med klicema je bil dodan nov vnos ur
+      .mockResolvedValueOnce([costRow(8, 15), costRow(2, 20)]);
+
+    const first = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "10" },
+    });
+    const second = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "10" },
+    });
+
+    expect(first.body).toMatchObject({ costs: { skupniStroski: 120 } });
+    expect(second.body).toMatchObject({ costs: { skupniStroski: 160 } });
+    expect(fakePrisma.projekt.update).not.toHaveBeenCalled();
+  });
+
+  it("projekt brez ur ima vse stroške 0 (SK-5)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: manager.id });
+    fakePrisma.ure.findMany.mockResolvedValue([]);
+
+    const { status, body } = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "10" },
+    });
+
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      costs: { stroskiDela: 0, stroskiMateriala: 0, skupniStroski: 0 },
+    });
+  });
+
+  it("administrator dobi stroške projekta, ki ga ne vodi (SK-6)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: 99 });
+    fakePrisma.ure.findMany.mockResolvedValue([costRow(8, 15)]);
+
+    const { status } = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "10" },
+    });
+
+    expect(status).toBe(200);
+  });
+
+  it("projektni vodja dobi stroške projekta, ki ga vodi (SK-6)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: manager.id });
+    fakePrisma.ure.findMany.mockResolvedValue([costRow(8, 15)]);
+
+    const { status, body } = await callHandler(showProjectCosts, {
+      employee: manager,
+      params: { id: "10" },
+    });
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ costs: { skupniStroski: 120 } });
+  });
+
+  it("projektni vodja ne dobi stroškov tujega projekta (SK-6)", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue({ idVodjaProjekta: 99 });
+
+    const { status, body } = await callHandler(showProjectCosts, {
+      employee: manager,
+      params: { id: "10" },
+    });
+
+    expect(status).toBe(403);
+    expect(body).toMatchObject({ code: "FORBIDDEN" });
+    expect(fakePrisma.ure.findMany).not.toHaveBeenCalled();
+  });
+
+  it("delavec ne dobi stroškov in baza se ne kliče (SK-6)", async () => {
+    const { status } = await callHandler(showProjectCosts, {
+      employee: worker,
+      params: { id: "10" },
+    });
+
+    expect(status).toBe(403);
+    expect(fakePrisma.projekt.findUnique).not.toHaveBeenCalled();
+    expect(fakePrisma.ure.findMany).not.toHaveBeenCalled();
+  });
+
+  it.each(["0", "-1", "abc"])("neveljaven identifikator projekta %s vrne 400", async (id) => {
+    const { status } = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id },
+    });
+
+    expect(status).toBe(400);
+    expect(fakePrisma.projekt.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("za neobstoječ projekt vrne 404", async () => {
+    fakePrisma.projekt.findUnique.mockResolvedValue(null);
+
+    const { status, body } = await callHandler(showProjectCosts, {
+      employee: admin,
+      params: { id: "999" },
+    });
+
+    expect(status).toBe(404);
+    expect(body).toMatchObject({ code: "NOT_FOUND" });
   });
 });

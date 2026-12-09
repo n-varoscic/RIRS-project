@@ -10,7 +10,7 @@ Ustvarja in upravlja projekte, upravlja račune zaposlenih in stranke, pregleduj
 ### Projektni vodja
 
 Lahko:
-Načrtuje dela in določa roke, dodeljuje zaposlene na projekte, spremlja in posodablja napredek, evidentira porabljen material ter beleži in pregleduje lastne delovne ure.
+Načrtuje dela in določa roke, dodeljuje zaposlene na projekte, spremlja in posodablja napredek, evidentira porabljen material, pregleduje skupne stroške projektov, ki jih vodi, ter beleži in pregleduje lastne delovne ure.
 
 Ne more:
 Ustvarjati novih projektov, upravljati računov zaposlenih, pregledovati delovnih ur drugih zaposlenih ter generirati in pošiljati računov.

@@ -1,5 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, Pencil, Save, Trash2, Users, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Pencil,
+  Save,
+  Trash2,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +43,20 @@ type Project = {
   stranka: { id_Stranka: number; naziv: string };
   vodjaProjekta: { id_Zaposleni: number; ime: string; priimek: string };
 };
+
+// Stroške izračuna backend, stran jih samo prikaže
+type ProjectCosts = {
+  stroskiDela: number;
+  stroskiMateriala: number;
+  skupniStroski: number;
+};
+
+function formatEuro(amount: number) {
+  return new Intl.NumberFormat("sl-SI", {
+    style: "currency",
+    currency: "EUR",
+  }).format(amount);
+}
 
 type ProjectForm = Pick<
   Project,
@@ -96,6 +118,8 @@ export default function ProjectDetails() {
   );
   const [assignmentError, setAssignmentError] = useState("");
   const [assignmentSuccess, setAssignmentSuccess] = useState("");
+  const [costs, setCosts] = useState<ProjectCosts | null>(null);
+  const [costsError, setCostsError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -205,6 +229,59 @@ export default function ProjectDetails() {
     void loadActiveEmployees();
     return () => controller.abort();
   }, [canManageAssignments, id, navigate]);
+
+  // Stroške vidita administrator in vodja tega projekta; pravice preveri backend
+  const canViewCosts = user?.vloga === "ADMIN" || canManageAssignments;
+
+  useEffect(() => {
+    if (!canViewCosts) return;
+
+    const controller = new AbortController();
+
+    async function loadCosts() {
+      try {
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL ?? "http://localhost:3000"}/api/projects/${id}/costs`,
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("accessToken") ?? ""}`,
+            },
+            signal: controller.signal,
+          },
+        );
+
+        if (response.status === 401) {
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("refreshToken");
+          localStorage.removeItem("expiresAt");
+          localStorage.removeItem("user");
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        const result = (await response.json()) as {
+          costs?: ProjectCosts;
+          message?: string;
+        };
+
+        if (!response.ok || !result.costs) {
+          setCostsError(
+            result.message ?? "Stroškov projekta ni mogoče pridobiti.",
+          );
+          return;
+        }
+
+        setCosts(result.costs);
+      } catch (requestError) {
+        if (requestError instanceof Error && requestError.name !== "AbortError") {
+          setCostsError("Povezava s strežnikom ni uspela.");
+        }
+      }
+    }
+
+    void loadCosts();
+    return () => controller.abort();
+  }, [canViewCosts, id, navigate]);
 
   const unassignedEmployees = activeEmployees.filter(
     (employee) => !employee.dodeljen,
@@ -598,6 +675,54 @@ export default function ProjectDetails() {
         </dl>
         )}
       </div>
+
+      {canViewCosts && (
+        <section className='rounded-xl border bg-white shadow-sm'>
+          <div className='border-b p-6'>
+            <div className='flex items-center gap-2'>
+              <Wallet className='size-5 text-slate-600' aria-hidden='true' />
+              <h2 className='text-lg font-semibold text-slate-900'>
+                Stroški projekta
+              </h2>
+            </div>
+            <p className='mt-1 text-sm text-slate-600'>
+              Izračunani iz vseh evidentiranih ur projekta.
+            </p>
+          </div>
+
+          {costsError ? (
+            <p
+              className='m-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700'
+              role='alert'>
+              {costsError}
+            </p>
+          ) : !costs ? (
+            <p className='p-6 text-sm text-slate-600'>Nalaganje stroškov ...</p>
+          ) : (
+            <dl className='divide-y px-6'>
+              <div className='flex items-center justify-between gap-4 py-4'>
+                <dt>Delo</dt>
+                <dd className='font-medium'>{formatEuro(costs.stroskiDela)}</dd>
+              </div>
+              <div className='flex items-start justify-between gap-4 py-4'>
+                <dt>
+                  Material
+                  <span className='block text-xs text-slate-500'>
+                    Evidenca materiala še ni na voljo.
+                  </span>
+                </dt>
+                <dd className='font-medium'>
+                  {formatEuro(costs.stroskiMateriala)}
+                </dd>
+              </div>
+              <div className='flex items-center justify-between gap-4 py-4 text-lg font-semibold text-slate-900'>
+                <dt>Skupaj</dt>
+                <dd>{formatEuro(costs.skupniStroski)}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
+      )}
 
       {canManageAssignments && (
         <section className='rounded-xl border bg-white shadow-sm'>

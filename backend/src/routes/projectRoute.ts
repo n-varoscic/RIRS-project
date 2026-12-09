@@ -8,6 +8,7 @@ import {
   listProjects,
   removeEmployeeFromProject,
   showProject,
+  showProjectCosts,
 } from "../controllers/projectController";
 import { requireAdmin } from "../middleware/requireAdmin";
 import { requireEmployee } from "../middleware/requireEmployee";
@@ -22,6 +23,7 @@ projectRouter.get(
   requireEmployee,
   listActiveEmployeesForProject,
 );
+projectRouter.get("/:id/costs", requireEmployee, showProjectCosts);
 projectRouter.post(
   "/:id/assignments",
   requireEmployee,
