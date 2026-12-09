@@ -10,6 +10,7 @@ Vsak popravek agenta ali ročni poseg je ena vrstica.
 | 1 | implementacija | Agent je kodo pisal na `main`, ker veja `feature/mcp-streznik` ni bila preklopljena. Opazil je pred commitom. | agent (`git switch`, datoteke ostale) | ne |
 | 2 | preizkus s pravim backendom | `podrobnosti_projekta` je projekt in stroške klicala hkrati, zato je tuj projekt včasih vrnil sporočilo o stroških namesto o projektu. Testi z lažnim backendom tega niso ujeli, ker sta obe poti vrnili isto sporočilo. | agent (zaporedna klica, test z različnima sporočiloma) | ne |
 | 3 | preizkus s pravim backendom | Agent je napisal, da agenta projektu dodeli administrator, backend pa dodeljevanje dovoli samo vodji projekta. Agent zato ni mogel vnašati ur. | uporabnica (prijava kot agent in dodelitev) | `mcp-server/README.md` (priprava, korak 2) |
+| 4 | po mergu (preverjanje oddaje) | V `mcp-server/README.md` je manjkal primer uporabe z agentom, ki ga naloga zahteva; korenski README v razdelku »Agentno programiranje« ni omenjal strežnika `buildmanager`. Agent je to našel ob primerjavi z navodili naloge. | agent (ločen docs PR) | `mcp-server/README.md`, `README.md` |
 
 ## Uporabljeni skilli in MCP
 
