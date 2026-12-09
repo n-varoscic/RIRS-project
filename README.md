@@ -201,7 +201,7 @@ cd RIRS-project
 claude
 ```
 
-4. Ob prvem zagonu Claude Code vpraša, ali zaupaš mapi in projektnemu MCP strežniku `playwright`. Potrdi oboje. Stanje MCP preveriš z ukazom `/mcp`.
+4. Ob prvem zagonu Claude Code vpraša, ali zaupaš mapi in projektnima MCP strežnikoma `playwright` in `buildmanager`. Potrdi jih. Stanje MCP preveriš z ukazom `/mcp`. Strežnik `buildmanager` pred tem pripravi po [mcp-server/README.md](mcp-server/README.md) (račun agenta, `npm run build`, poverilnice v okolju).
 
 Za novo funkcionalnost agentu povej, katero uporabniško zgodbo razvijata (npr. »Začniva US-14«). Agent sledi skillu `specifikacija-funkcionalnosti`: `spec.md` → `plan.md` (pregledaš ga ti) → `tasks.md` → implementacija s testi → PR.
 
@@ -218,7 +218,8 @@ Za novo funkcionalnost agentu povej, katero uporabniško zgodbo razvijata (npr. 
 | [`.claude/skills/nova-api-koncna-tocka/`](.claude/skills/nova-api-koncna-tocka/SKILL.md) | nova končna točka backenda (route → controller → model, validacija, vloge, testi) |
 | [`.claude/skills/pisanje-testov/`](.claude/skills/pisanje-testov/SKILL.md) | konvencije testov za backend (lažna baza, `callHandler`) in frontend (jsdom, lažen `fetch`) |
 | [`.claude/skills/nova-stran/`](.claude/skills/nova-stran/SKILL.md) | nova stran v frontendu (pot, meni po vlogah, klic backenda, stanja, test) |
-| [`.mcp.json`](.mcp.json) | MCP strežnik `playwright` (brskalnik, s katerim agent preveri delovanje strani; brez žetonov) |
+| [`.mcp.json`](.mcp.json) | MCP strežnika `playwright` (brskalnik, s katerim agent preveri delovanje strani) in `buildmanager` (lastni strežnik iz `mcp-server/`); brez žetonov in gesel |
+| [`mcp-server/`](mcp-server/README.md) | lastni MCP strežnik: agent z računom projektnega vodje prek REST API bere projekte in stroške ter vnaša in pregleduje svoje ure; zagon, orodja, vir in primer uporabe v README |
 | [`docs/`](docs/) | uporabniške zgodbe, podatkovni model, ADR-ji in wireframi, ki jih agent bere po navodilih iz `AGENTS.md` |
 | `docs/specs/NNN-ime/` | specifikacija, načrt, naloge in zapiski posegov za vsako funkcionalnost, razvito z agentom |
 

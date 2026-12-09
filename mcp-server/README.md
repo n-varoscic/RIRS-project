@@ -34,6 +34,40 @@ Neveljaven vhod (npr. datum `2026-02-30` ali 25 ur) zavrne strežnik, preden pok
 
 Vnos v `.mcp.json` zažene `node mcp-server/dist/index.js` neposredno in ne `npm start`, ker npm izpisuje na `stdout`, ki ga uporablja protokol MCP. Iz istega razloga strežnik dnevnik piše samo na `stderr`.
 
+## Primer uporabe z agentom
+
+Pogoji: backend teče, strežnik je zgrajen, v novi seji Claude Code v korenu repozitorija pa je `buildmanager` odobren in povezan (`/mcp`). Podatki v primerih so iz preizkusa s pravim backendom.
+
+**Branje (dva klica orodij):**
+
+> Katere projekte vodiš in koliko so do zdaj stali?
+
+1. `seznam_projektov` (brez argumentov) vrne projekte, ki jih agent vodi:
+
+   ```json
+   { "projekti": [ { "id_Projekt": 4, "naziv": "Agent projekt", "stranka": "Stranka1", "status": "NACRTOVAN", "datumZakljucka": "2027-01-31", "dogovorjenaCena": 50000, "lahkoVnasaUre": true } ] }
+   ```
+
+2. `podrobnosti_projekta` z `{ "idProjekt": 4 }` vrne projekt in stroške:
+
+   ```json
+   { "projekt": { "naziv": "Agent projekt", "lokacija": "Ljubljana", "...": "..." }, "stroski": { "stroskiDela": 36, "stroskiMateriala": 0, "skupniStroski": 36 } }
+   ```
+
+Agent odgovori na primer: »Vodim projekt Agent projekt (Stranka1, načrtovan, rok 31. 1. 2027, dogovorjena cena 50.000 €). Do zdaj je stal 36 €, vse za delo, materiala še ni.«
+
+**Pisanje s preverjanjem:**
+
+> Vpiši mi 2 uri na Agent projekt za 9. 12. 2026 in preveri, da je vnos shranjen.
+
+1. `seznam_projektov`: projekt 4 ima `lahkoVnasaUre: true`.
+2. Po potrditvi uporabnika `vnesi_ure` z `{ "idProjekt": 4, "datum": "2026-12-09", "steviloUr": 2 }` vrne shranjen vnos (`id_Ure`, `urnaPostavka`, projekt).
+3. `pregled_ur` z `{ "mesec": "2026-12" }` pokaže vnos in `skupajUr: 2`.
+
+Če agent ni dodeljen projektu, `vnesi_ure` vrne napako orodja `403 PROJECT_NOT_ASSIGNED: Ure lahko vpišete samo za projekt, na katerega ste dodeljeni.`, neveljaven vhod (npr. `"datum": "2026-02-30"`) pa strežnik zavrne, ne da bi poklical backend.
+
+**Vir:** agent ga prebere sam, ko potrebuje pomen polj, v Claude Code pa ga lahko pripneš tudi ročno z `@buildmanager:buildmanager://podatkovni-model`.
+
 ## Prijava
 
 Ob prvem klicu orodja se strežnik prijavi z `POST /api/auth/login`. Žeton hrani samo v pomnilniku, pred potekom se ponovno prijavi, ob odgovoru 401 pa se enkrat ponovno prijavi in zahtevek ponovi. Brez nastavljenih `BUILDMANAGER_EMAIL` in `BUILDMANAGER_PASSWORD` orodja vrnejo navodilo za nastavitev.
