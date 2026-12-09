@@ -164,3 +164,4 @@ Predlogi ne izhajajo neposredno iz sprejemnih kriterijev, opaženi pa so bili pr
 | Zgodba | Kaj je dodano | Specifikacija |
 |---|---|---|
 | US-14 Pregled mesečnih ur zaposlenih | na strani `/ure` izbira meseca in leta ter seštevek ur po projektih in skupno (izračun na backendu); administrator pregleda ure vseh zaposlenih ali izbranega zaposlenega in nima več obrazca za vnos | [001-mesecne-ure](specs/001-mesecne-ure/) |
+| US-08 Samodejni izračun stroškov projekta | na strani podrobnosti projekta razdelek »Stroški projekta«: strošek dela (vsota ur × urna postavka iz vnosov, izračun na backendu), strošek materiala 0,00 € (evidence materiala, US-07, še ni) in skupni strošek; vidita ga administrator in vodja projekta | [002-stroski-projekta](specs/002-stroski-projekta/) |

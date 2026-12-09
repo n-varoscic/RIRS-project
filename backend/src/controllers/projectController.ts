@@ -6,6 +6,7 @@ import {
   deleteProjectAssignment,
   getAssignedProjects,
   getProject,
+  getProjectCosts,
   getProjectPageData,
   ProjectError,
   projectStatuses,
@@ -105,6 +106,61 @@ export async function showProject(req: Request, res: Response): Promise<void> {
     res.status(500).json({
       code: "SERVICE_ERROR",
       message: "Projekta trenutno ni mogoče pridobiti.",
+    });
+  }
+}
+
+export async function showProjectCosts(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: "Identifikator projekta ni veljaven.",
+    });
+    return;
+  }
+
+  const employee = res.locals.employee as AuthenticatedEmployee;
+  if (employee.role !== "ADMIN" && employee.role !== "PROJECT_MANAGER") {
+    res.status(403).json({
+      code: "FORBIDDEN",
+      message: "Stroškov tega projekta ne morete pregledati.",
+    });
+    return;
+  }
+
+  try {
+    // Administrator vidi vse projekte, vodja samo tiste, ki jih vodi
+    const costs = await getProjectCosts(
+      id,
+      employee.role === "ADMIN" ? undefined : employee.id,
+    );
+    res.json({ costs });
+  } catch (error) {
+    if (error instanceof ProjectError && error.code === "NOT_FOUND") {
+      res.status(404).json({
+        code: error.code,
+        message: "Projekt ne obstaja.",
+      });
+      return;
+    }
+
+    if (error instanceof ProjectError && error.code === "NOT_MANAGER") {
+      res.status(403).json({
+        code: "FORBIDDEN",
+        message: "Stroškov tega projekta ne morete pregledati.",
+      });
+      return;
+    }
+
+    console.error("Napaka pri izračunu stroškov projekta:", error);
+    res.status(500).json({
+      code: "SERVICE_ERROR",
+      message: "Stroškov projekta trenutno ni mogoče izračunati.",
     });
   }
 }

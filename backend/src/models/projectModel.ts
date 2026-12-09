@@ -144,6 +144,43 @@ export async function getProject(id: number) {
   return serializeProject(project);
 }
 
+// Brez managerId (administrator) so dovoljeni vsi projekti, sicer samo vodjev
+export async function getProjectCosts(projectId: number, managerId?: number) {
+  const project = await prisma.projekt.findUnique({
+    where: { id: projectId },
+    select: { idVodjaProjekta: true },
+  });
+
+  if (!project) throw new ProjectError("NOT_FOUND");
+  if (managerId !== undefined && project.idVodjaProjekta !== managerId) {
+    throw new ProjectError("NOT_MANAGER");
+  }
+
+  const hours = await prisma.ure.findMany({
+    where: { idProjekt: projectId },
+    select: { steviloUr: true, urnaPostavka: true },
+  });
+
+  // Obe polji imata dve decimalki, zato je zmnožek v desettisočinkah evra
+  // natančno celo število. Na cente se zaokroži šele končni seštevek.
+  const laborTenThousandths = hours.reduce(
+    (sum, hour) =>
+      sum +
+      Math.round(hour.steviloUr.toNumber() * 100) *
+        Math.round(hour.urnaPostavka.toNumber() * 100),
+    0,
+  );
+  const laborCents = Math.round(laborTenThousandths / 100);
+  // Evidence materiala (US-07) še ni
+  const materialCents = 0;
+
+  return {
+    stroskiDela: laborCents / 100,
+    stroskiMateriala: materialCents / 100,
+    skupniStroski: (laborCents + materialCents) / 100,
+  };
+}
+
 export async function getAssignedProjects(employeeId: number) {
   const assignments = await prisma.dodelitev.findMany({
     where: { idZaposleni: employeeId },
