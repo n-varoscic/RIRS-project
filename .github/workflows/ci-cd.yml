@@ -1,4 +1,4 @@
-# CI/CD za BuildManager: lint, build in testi za backend in frontend
+# CI/CD za BuildManager: lint, build in testi za backend, frontend in MCP strežnik
 name: CI/CD
 
 # Pipeline se zažene ob vsakem PR v main in ob vsakem pushu (mergu) na main
@@ -28,6 +28,7 @@ jobs:
           cache-dependency-path: |
             backend/package-lock.json
             BuildManager/package-lock.json
+            mcp-server/package-lock.json
 
       - name: Namestitev paketov (backend)
         working-directory: backend
@@ -37,12 +38,20 @@ jobs:
         working-directory: BuildManager
         run: npm ci
 
+      - name: Namestitev paketov (MCP strežnik)
+        working-directory: mcp-server
+        run: npm ci
+
       - name: Lint (backend)
         working-directory: backend
         run: npm run lint
 
       - name: Lint (frontend)
         working-directory: BuildManager
+        run: npm run lint
+
+      - name: Lint (MCP strežnik)
+        working-directory: mcp-server
         run: npm run lint
 
   build:
@@ -60,6 +69,7 @@ jobs:
           cache-dependency-path: |
             backend/package-lock.json
             BuildManager/package-lock.json
+            mcp-server/package-lock.json
 
       - name: Namestitev paketov (backend)
         working-directory: backend
@@ -67,6 +77,10 @@ jobs:
 
       - name: Namestitev paketov (frontend)
         working-directory: BuildManager
+        run: npm ci
+
+      - name: Namestitev paketov (MCP strežnik)
+        working-directory: mcp-server
         run: npm ci
 
       - name: Build (backend)
@@ -81,6 +95,11 @@ jobs:
         # Vite naslov objavljenega backenda vpiše v kodo ob gradnji (spremenljivka repozitorija)
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: npm run build
+
+      # MCP strežnik teče lokalno pri razvijalcu, zato se samo preveri, da se zgradi (brez artifacta in deploya)
+      - name: Build (MCP strežnik)
+        working-directory: mcp-server
         run: npm run build
 
       # Zgrajen backend skupaj s package.json in Dockerfile, da ga je mogoče zagnati brez ponovne gradnje
@@ -117,6 +136,7 @@ jobs:
           cache-dependency-path: |
             backend/package-lock.json
             BuildManager/package-lock.json
+            mcp-server/package-lock.json
 
       - name: Namestitev paketov (backend)
         working-directory: backend
@@ -124,6 +144,10 @@ jobs:
 
       - name: Namestitev paketov (frontend)
         working-directory: BuildManager
+        run: npm ci
+
+      - name: Namestitev paketov (MCP strežnik)
+        working-directory: mcp-server
         run: npm ci
 
       - name: Testi s pokritostjo (backend)
@@ -134,6 +158,10 @@ jobs:
         working-directory: BuildManager
         run: npm run test:coverage
 
+      - name: Testi s pokritostjo (MCP strežnik)
+        working-directory: mcp-server
+        run: npm run test:coverage
+
       - name: Shranitev poročila o pokritosti
         uses: actions/upload-artifact@v7
         with:
@@ -141,6 +169,7 @@ jobs:
           path: |
             backend/coverage
             BuildManager/coverage
+            mcp-server/coverage
           if-no-files-found: error
 
   deploy:
