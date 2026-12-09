@@ -39,6 +39,7 @@ BuildManager/
   src/components/        AppSidebar (meni po vlogah), Layout, AuthProvider
   src/components/ui/     shadcn/ui komponente
   tests/                 Vitest + Testing Library v jsdom
+mcp-server/              lastni MCP strežnik (stdio) za AI agenta, kliče REST API backenda; ukazi in priprava v mcp-server/README.md
 docs/                    dokumentacija projekta (spodaj)
 .claude/                 nastavitve agenta, hooki in skilli
 .github/workflows/       CI/CD: lint, build, test, deploy (Netlify + Render)
@@ -130,3 +131,4 @@ Skill je navodilo za postopek v `<skill>/SKILL.md`. Agent brez podpore za skille
 `.mcp.json` je zapis za Claude Code. Drugo orodje potrebuje iste strežnike v svoji konfiguraciji.
 
 - `playwright`: brskalnik, s katerim agent preveri stran na http://localhost:5173 (izris, klikanje, napake v konzoli). Okno je vidno, prijavo vanj opravi uporabnik.
+- `buildmanager`: strežnik iz `mcp-server/` z računom agenta (projektni vodja): projekti, stroški, vnos in pregled ur. Potrebuje `npm run build` v `mcp-server`, delujoč backend in poverilnice, ki jih v `mcp-server/.env` vpiše uporabnik. `vnesi_ure` piše v pravo bazo, zato ga kliči samo na zahtevo uporabnika.

@@ -3,6 +3,10 @@
     "playwright": {
       "command": "npx",
       "args": ["-y", "@playwright/mcp@0.0.86", "--browser", "chrome", "--output-dir", ".playwright-mcp"]
+    },
+    "buildmanager": {
+      "command": "node",
+      "args": ["mcp-server/dist/index.js"]
     }
   }
 }
